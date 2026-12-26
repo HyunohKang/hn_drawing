@@ -1,0 +1,1290 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>디드 스타일 색칠놀이터</title>
+  <style>
+    :root {
+      --bg: #fff8fa;
+      --panel: #ffffff;
+      --line: #f3d6e1;
+      --text: #2d2430;
+      --muted: #7a6a7d;
+      --accent: #db2777;
+      --accent-soft: #fce7f3;
+      --shadow: 0 8px 24px rgba(219, 39, 119, 0.08);
+    }
+
+    * {
+      box-sizing: border-box;
+      -webkit-tap-highlight-color: transparent;
+      user-select: none;
+    }
+
+    html, body {
+      margin: 0;
+      padding: 0;
+      width: 100%;
+      height: 100%;
+      background: var(--bg);
+      color: var(--text);
+      font-family: -apple-system, BlinkMacSystemFont, "Apple SD Gothic Neo", "Noto Sans KR", "Malgun Gothic", sans-serif;
+      overflow: hidden;
+    }
+
+    .app {
+      display: flex;
+      flex-direction: column;
+      width: 100%;
+      height: 100%;
+    }
+
+    /* 상단 헤더 */
+    .topbar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      padding: 8px 12px;
+      background: var(--panel);
+      border-bottom: 1.5px solid var(--line);
+      flex-shrink: 0;
+      z-index: 10;
+    }
+
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      font-weight: 800;
+      font-size: 15px;
+      color: var(--accent);
+      white-space: nowrap;
+    }
+
+    .brand-dot {
+      width: 12px;
+      height: 12px;
+      border-radius: 50%;
+      background: linear-gradient(135deg, #f472b6, #db2777);
+      box-shadow: 0 0 0 3px #fce7f3;
+    }
+
+    .template-bar {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      overflow-x: auto;
+      padding: 2px 0;
+      scrollbar-width: none;
+    }
+
+    .template-bar::-webkit-scrollbar {
+      display: none;
+    }
+
+    .tpl-btn {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      padding: 4px 10px 4px 4px;
+      border: 2px solid var(--line);
+      border-radius: 999px;
+      background: #fff;
+      color: var(--text);
+      font-size: 12px;
+      font-weight: 700;
+      cursor: pointer;
+      white-space: nowrap;
+      transition: all 0.15s ease;
+    }
+
+    .tpl-btn.active {
+      border-color: var(--accent);
+      background: var(--accent-soft);
+      color: var(--accent);
+    }
+
+    .tpl-thumb {
+      width: 28px;
+      height: 28px;
+      border-radius: 50%;
+      background: #fff;
+      border: 1px solid #f1d5e1;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      overflow: hidden;
+      flex-shrink: 0;
+    }
+
+    .tpl-thumb svg {
+      width: 26px;
+      height: 26px;
+    }
+
+    .top-actions {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      flex-shrink: 0;
+    }
+
+    .btn {
+      border: 1.5px solid var(--line);
+      background: #fff;
+      color: var(--text);
+      border-radius: 10px;
+      padding: 6px 10px;
+      font-size: 12px;
+      font-weight: 700;
+      cursor: pointer;
+      transition: all 0.15s ease;
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+      white-space: nowrap;
+    }
+
+    .btn:active {
+      transform: scale(0.96);
+    }
+
+    .btn.primary {
+      background: var(--accent);
+      border-color: var(--accent);
+      color: #fff;
+    }
+
+    .btn.toggle.on {
+      background: var(--accent-soft);
+      border-color: var(--accent);
+      color: var(--accent);
+    }
+
+    /* 메인 캔버스 영역 */
+    .workspace {
+      flex: 1;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 10px;
+      min-height: 0;
+      position: relative;
+      background:
+        radial-gradient(circle at 20% 20%, #ffe4ef 0%, transparent 45%),
+        radial-gradient(circle at 80% 80%, #fce7f3 0%, transparent 45%),
+        var(--bg);
+    }
+
+    .canvas-stage {
+      position: relative;
+      width: min(100%, 720px);
+      height: 100%;
+      max-height: 720px;
+      aspect-ratio: 1 / 1;
+      background: #ffffff;
+      border-radius: 20px;
+      box-shadow: var(--shadow);
+      border: 2px solid var(--line);
+      overflow: hidden;
+      touch-action: none;
+    }
+
+    .canvas-stage canvas {
+      position: absolute;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      display: block;
+      touch-action: none;
+    }
+
+    #drawCanvas {
+      z-index: 1;
+      cursor: crosshair;
+    }
+
+    #lineCanvas {
+      z-index: 2;
+      pointer-events: none;
+    }
+
+    /* 하단 툴바 */
+    .dock {
+      background: var(--panel);
+      border-top: 1.5px solid var(--line);
+      padding: 8px 12px 10px;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      flex-shrink: 0;
+      z-index: 10;
+    }
+
+    .dock-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      flex-wrap: wrap;
+    }
+
+    /* 7가지 브러시 */
+    .tools-scroll {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      overflow-x: auto;
+      padding-bottom: 2px;
+      scrollbar-width: none;
+      flex: 1;
+    }
+
+    .tools-scroll::-webkit-scrollbar {
+      display: none;
+    }
+
+    .tool-btn {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      min-width: 60px;
+      padding: 6px 8px;
+      border-radius: 14px;
+      border: 2px solid transparent;
+      background: #fff5f9;
+      color: var(--text);
+      font-size: 11px;
+      font-weight: 700;
+      cursor: pointer;
+      transition: all 0.15s ease;
+      gap: 2px;
+      flex-shrink: 0;
+    }
+
+    .tool-btn .icon {
+      font-size: 18px;
+      line-height: 1.1;
+    }
+
+    .tool-btn.active {
+      border-color: var(--accent);
+      background: var(--accent-soft);
+      color: var(--accent);
+      transform: translateY(-2px);
+    }
+
+    .divider {
+      width: 1.5px;
+      height: 36px;
+      background: var(--line);
+      flex-shrink: 0;
+    }
+
+    /* 색상 팔레트 */
+    .palette {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      overflow-x: auto;
+      scrollbar-width: none;
+      padding: 2px 0;
+    }
+
+    .palette::-webkit-scrollbar {
+      display: none;
+    }
+
+    .swatch {
+      width: 28px;
+      height: 28px;
+      border-radius: 50%;
+      border: 2px solid rgba(0, 0, 0, 0.12);
+      cursor: pointer;
+      flex-shrink: 0;
+      transition: transform 0.12s ease;
+    }
+
+    .swatch.active {
+      transform: scale(1.16);
+      border-color: var(--accent);
+      box-shadow: 0 0 0 2px #fff, 0 0 0 4px var(--accent);
+    }
+
+    .color-picker-wrap {
+      position: relative;
+      width: 30px;
+      height: 30px;
+      border-radius: 50%;
+      overflow: hidden;
+      border: 2px solid var(--line);
+      flex-shrink: 0;
+      background: conic-gradient(red, yellow, lime, aqua, blue, magenta, red);
+    }
+
+    #colorPicker {
+      position: absolute;
+      inset: -6px;
+      width: 44px;
+      height: 44px;
+      border: 0;
+      padding: 0;
+      opacity: 0;
+      cursor: pointer;
+    }
+
+    /* 슬라이더 */
+    .sliders {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      font-size: 12px;
+      font-weight: 700;
+      color: var(--muted);
+    }
+
+    .slider-group {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .slider-group input[type="range"] {
+      width: 90px;
+      accent-color: var(--accent);
+    }
+
+    .val-badge {
+      min-width: 30px;
+      text-align: right;
+      color: var(--text);
+      font-variant-numeric: tabular-nums;
+    }
+
+    /* 토스트 */
+    .toast {
+      position: fixed;
+      top: 66px;
+      left: 50%;
+      transform: translateX(-50%) translateY(-10px);
+      background: rgba(45, 36, 48, 0.92);
+      color: #fff;
+      padding: 8px 16px;
+      border-radius: 999px;
+      font-size: 13px;
+      font-weight: 700;
+      opacity: 0;
+      pointer-events: none;
+      transition: all 0.2s ease;
+      z-index: 999;
+    }
+
+    .toast.show {
+      opacity: 1;
+      transform: translateX(-50%) translateY(0);
+    }
+
+    @media (max-width: 680px) {
+      .brand span {
+        display: none;
+      }
+      .btn .label {
+        display: none;
+      }
+      .slider-group input[type="range"] {
+        width: 72px;
+      }
+      .tool-btn {
+        min-width: 54px;
+        padding: 5px 6px;
+      }
+    }
+  </style>
+</head>
+<body>
+  <div class="app">
+    <header class="topbar">
+      <div class="brand">
+        <div class="brand-dot"></div>
+        <span>디드 색칠놀이터</span>
+      </div>
+
+      <div class="template-bar" id="templateBar"></div>
+
+      <div class="top-actions">
+        <button class="btn toggle on" id="btnMaskToggle" title="선 안쪽만 색칠하기">🔒 <span class="label">선 안쪽만</span></button>
+        <button class="btn toggle on" id="btnLineToggle" title="도안 선 보이기/숨기기">👁 <span class="label">선화</span></button>
+        <button class="btn" id="btnUndo" title="실행취소">↩</button>
+        <button class="btn" id="btnRedo" title="다시실행">↪</button>
+        <button class="btn" id="btnClear" title="지우기">🗑</button>
+        <button class="btn primary" id="btnSave" title="PNG 저장">💾 <span class="label">저장</span></button>
+      </div>
+    </header>
+
+    <main class="workspace">
+      <div class="canvas-stage" id="canvasStage">
+        <canvas id="drawCanvas" width="900" height="900"></canvas>
+        <canvas id="lineCanvas" width="900" height="900"></canvas>
+      </div>
+    </main>
+
+    <footer class="dock">
+      <div class="dock-row">
+        <div class="tools-scroll" id="toolsBar">
+          <!-- 왼쪽부터: 크래용, 색연필, 수채화, 유화, 싸인펜, 마커, 네온 붓 -->
+          <button class="tool-btn active" data-tool="crayon"><span class="icon">🖍️</span><span>크래용</span></button>
+          <button class="tool-btn" data-tool="pencil"><span class="icon">✏️</span><span>색연필</span></button>
+          <button class="tool-btn" data-tool="watercolor"><span class="icon">💧</span><span>수채화</span></button>
+          <button class="tool-btn" data-tool="oil"><span class="icon">🖌️</span><span>유화</span></button>
+          <button class="tool-btn" data-tool="felttip"><span class="icon">🖊️</span><span>싸인펜</span></button>
+          <button class="tool-btn" data-tool="marker"><span class="icon">🖍</span><span>마커</span></button>
+          <button class="tool-btn" data-tool="neon"><span class="icon">✨</span><span>네온 붓</span></button>
+          <div class="divider"></div>
+          <button class="tool-btn" data-tool="fill"><span class="icon">🪣</span><span>채우기</span></button>
+          <button class="tool-btn" data-tool="eyedropper"><span class="icon">🧪</span><span>스포이드</span></button>
+          <button class="tool-btn" data-tool="eraser"><span class="icon">🧽</span><span>지우개</span></button>
+        </div>
+      </div>
+
+      <div class="dock-row">
+        <div class="palette" id="palette">
+          <div class="color-picker-wrap" title="직접 색상 고르기">
+            <input type="color" id="colorPicker" value="#ff5c93" />
+          </div>
+        </div>
+
+        <div class="sliders">
+          <label class="slider-group">
+            굵기
+            <input type="range" id="sizeRange" min="4" max="64" value="18" />
+            <span class="val-badge" id="sizeVal">18</span>
+          </label>
+          <label class="slider-group">
+            투명도
+            <input type="range" id="alphaRange" min="15" max="100" value="100" />
+            <span class="val-badge" id="alphaVal">100%</span>
+          </label>
+        </div>
+      </div>
+    </footer>
+  </div>
+
+  <div class="toast" id="toast"></div>
+
+  <script>
+    const CANVAS_SIZE = 900;
+
+    // 4개 고디테일 SVG 도안
+    const TEMPLATES = [
+      {
+        id: 'prince-princess',
+        name: '1. 왕자와 공주',
+        svg: `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 900 900">
+          <rect width="900" height="900" fill="#ffffff"/>
+          <g fill="#ffffff" stroke="#111111" stroke-width="7" stroke-linecap="round" stroke-linejoin="round">
+            <!-- 왕자 (왼쪽) -->
+            <!-- 망토 뒤 -->
+            <path d="M162 490 Q120 610 132 688 Q210 704 260 688 Q340 704 388 688 Q400 610 356 490 Z"/>
+            <!-- 부츠 -->
+            <path d="M196 675 L196 765 Q196 792 162 792 Q132 792 132 770 Q132 752 168 742 L168 675 Z"/>
+            <path d="M262 675 L262 742 Q298 752 298 770 Q298 792 268 792 Q234 792 234 765 L234 675 Z"/>
+            <!-- 몸통 & 조끼 -->
+            <path d="M170 488 L350 488 L358 648 Q260 672 162 648 Z"/>
+            <!-- 벨트 -->
+            <path d="M165 595 Q260 615 355 595 L356 618 Q260 638 164 618 Z"/>
+            <ellipse cx="260" cy="616" rx="18" ry="15"/>
+            <circle cx="260" cy="616" r="6" fill="#111111"/>
+            <!-- 소매 & 손 -->
+            <path d="M172 498 Q118 525 112 588 Q108 618 138 625 Q162 630 166 600 Q170 572 190 545 Z"/>
+            <path d="M348 498 Q402 525 408 588 Q412 618 382 625 Q358 630 354 600 Q350 572 330 545 Z"/>
+            <!-- 망토 칼라 -->
+            <path d="M172 486 Q216 535 260 518 Q304 535 348 486 Q320 468 260 472 Q200 468 172 486 Z"/>
+            <circle cx="260" cy="522" r="9"/>
+            <!-- 귀 -->
+            <circle cx="132" cy="390" r="22"/>
+            <circle cx="388" cy="390" r="22"/>
+            <!-- 얼굴 -->
+            <ellipse cx="260" cy="378" rx="132" ry="118"/>
+            <!-- 앞머리 -->
+            <path d="M130 368 Q128 242 260 238 Q392 242 390 368 Q365 316 334 328 Q306 286 264 316 Q230 278 192 318 Q162 308 130 368 Z"/>
+            <!-- 눈, 코, 입 -->
+            <circle cx="206" cy="392" r="11" fill="#111111"/>
+            <circle cx="314" cy="392" r="11" fill="#111111"/>
+            <path d="M250 388 Q260 376 270 388" fill="none" stroke-width="6"/>
+            <path d="M220 418 Q260 480 300 418 Q260 432 220 418 Z"/>
+            <!-- 왕관 -->
+            <path d="M206 248 L192 178 L236 210 L260 154 L284 210 L328 178 L314 248 Q260 264 206 248 Z"/>
+            <circle cx="192" cy="174" r="9"/>
+            <circle cx="260" cy="148" r="10"/>
+            <circle cx="328" cy="174" r="9"/>
+
+            <!-- 공주 (오른쪽) -->
+            <!-- 긴 뒷머리 -->
+            <path d="M510 380 Q475 510 492 595 Q540 618 640 618 Q740 618 788 595 Q805 510 770 380 Q745 235 640 235 Q535 235 510 380 Z"/>
+            <!-- 드레스 치마 속단 -->
+            <path d="M532 612 Q472 720 478 760 Q640 818 802 760 Q808 720 748 612 Z"/>
+            <!-- 드레스 겉치마 양쪽 -->
+            <path d="M640 616 Q568 628 492 710 Q560 726 640 658 Q720 726 788 710 Q712 628 640 616 Z"/>
+            <!-- 상의 & 퍼프 소매 -->
+            <path d="M578 490 Q640 508 702 490 L712 594 Q640 614 568 594 Z"/>
+            <path d="M576 592 Q640 610 704 592 L708 616 Q640 634 572 616 Z"/>
+            <ellipse cx="554" cy="518" rx="34" ry="26" transform="rotate(-18 554 518)"/>
+            <ellipse cx="726" cy="518" rx="34" ry="26" transform="rotate(18 726 518)"/>
+            <!-- 팔 & 손 -->
+            <path d="M528 530 Q495 568 488 588 Q476 600 498 606 Q518 612 536 592 Q548 568 556 544 Z"/>
+            <path d="M752 530 Q785 568 792 588 Q804 600 782 606 Q762 612 744 592 Q732 568 724 544 Z"/>
+            <!-- 귀 -->
+            <circle cx="512" cy="390" r="22"/>
+            <circle cx="768" cy="390" r="22"/>
+            <!-- 얼굴 -->
+            <ellipse cx="640" cy="378" rx="132" ry="118"/>
+            <!-- 앞머리 -->
+            <path d="M510 368 Q508 240 640 238 Q772 240 770 368 Q718 326 670 318 Q638 352 592 318 Q544 332 510 368 Z"/>
+            <!-- 눈, 코, 입 -->
+            <circle cx="586" cy="392" r="11" fill="#111111"/>
+            <circle cx="694" cy="392" r="11" fill="#111111"/>
+            <path d="M630 388 Q640 376 650 388" fill="none" stroke-width="6"/>
+            <path d="M600 418 Q640 480 680 418 Q640 432 600 418 Z"/>
+            <!-- 왕관 -->
+            <path d="M586 248 L572 178 L616 210 L640 154 L664 210 L708 178 L694 248 Q640 264 586 248 Z"/>
+            <circle cx="572" cy="174" r="9"/>
+            <circle cx="640" cy="148" r="10"/>
+            <circle cx="708" cy="174" r="9"/>
+          </g>
+        </svg>`
+      },
+      {
+        id: 'twin-bunnies',
+        name: '2. 쌍둥이 토끼',
+        svg: `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 900 900">
+          <rect width="900" height="900" fill="#ffffff"/>
+          <g fill="#ffffff" stroke="#3b2f2f" stroke-width="9" stroke-linecap="round" stroke-linejoin="round">
+            <!-- 오른쪽 토끼 (먼저 그려서 왼쪽 토끼가 자연스럽게 겹치게) -->
+            <path d="M478 395 Q522 215 628 212 Q676 212 694 252 Q762 204 808 262 Q848 312 798 378 Q836 446 802 522 Q776 580 730 598 Q788 640 762 706 Q734 762 678 730 Q688 796 624 804 Q560 812 524 750 Q468 776 426 734 L468 580 Z"/>
+            <!-- 오른쪽 토끼 귀 안쪽 선 -->
+            <path d="M622 316 Q646 250 694 252" fill="none"/>
+            <!-- 오른쪽 토끼 왼팔/오른팔 둥근 곡선 -->
+            <path d="M482 478 Q536 462 562 520 Q582 562 544 590 Q512 612 480 590" fill="none"/>
+            <path d="M652 572 Q688 518 738 548 Q776 570 756 618" fill="none"/>
+            <!-- 오른쪽 토끼 눈, 입, 턱선 -->
+            <circle cx="566" cy="436" r="8" fill="#3b2f2f" stroke="none"/>
+            <circle cx="678" cy="444" r="8" fill="#3b2f2f" stroke="none"/>
+            <path d="M582 458 Q610 478 642 462 Q634 522 598 518 Q574 514 582 458 Z"/>
+            <path d="M578 552 Q598 564 616 554" fill="none" stroke-width="7"/>
+
+            <!-- 왼쪽 토끼 -->
+            <path d="M116 368 Q112 204 222 208 Q266 210 286 248 Q336 188 412 228 Q476 262 436 350 Q482 418 468 504 Q492 544 468 592 Q504 654 468 714 Q432 770 368 746 Q312 794 242 790 Q148 784 148 712 Q98 692 104 624 Q108 584 142 566 Q92 548 92 480 Q92 422 116 368 Z"/>
+            <!-- 왼쪽 토끼 귀 안쪽 선 -->
+            <path d="M248 312 Q262 248 292 248" fill="none"/>
+            <!-- 왼쪽 토끼 손 곡선 -->
+            <path d="M142 566 Q188 536 226 576 Q256 608 228 640" fill="none"/>
+            <path d="M358 556 Q392 496 446 520 Q478 536 468 592" fill="none"/>
+            <!-- 왼쪽 토끼 눈, 입, 턱선 -->
+            <circle cx="212" cy="442" r="8" fill="#3b2f2f" stroke="none"/>
+            <circle cx="326" cy="428" r="8" fill="#3b2f2f" stroke="none"/>
+            <path d="M244 462 Q272 478 296 456 Q304 516 268 518 Q238 518 244 462 Z"/>
+            <path d="M276 558 Q296 566 314 552" fill="none" stroke-width="7"/>
+          </g>
+        </svg>`
+      },
+      {
+        id: 'pororo-friends',
+        name: '3. 크롱·뽀로로·루피',
+        svg: `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 900 900">
+          <rect width="900" height="900" fill="#ffffff"/>
+          <g fill="#ffffff" stroke="#111111" stroke-width="6.5" stroke-linecap="round" stroke-linejoin="round">
+            <!-- 크롱 (왼쪽) -->
+            <!-- 꼬리 -->
+            <path d="M142 630 Q84 636 88 686 Q92 718 148 708 Z"/>
+            <!-- 팔 -->
+            <path d="M138 506 Q72 528 38 564 Q26 582 48 588 Q62 592 78 576 Q80 598 98 592 Q112 588 122 570 L160 548 Z"/>
+            <path d="M278 506 Q326 532 346 568 Q354 584 334 588 Q318 590 302 570 L264 548 Z"/>
+            <!-- 몸통 -->
+            <path d="M150 492 Q208 468 272 492 Q294 590 278 692 Q212 722 146 692 Q130 590 150 492 Z"/>
+            <!-- 배 무늬 -->
+            <ellipse cx="222" cy="608" rx="50" ry="74"/>
+            <path d="M180 572 Q222 560 264 572" fill="none"/>
+            <path d="M174 606 Q222 596 270 606" fill="none"/>
+            <path d="M180 642 Q222 632 264 642" fill="none"/>
+            <!-- 발 -->
+            <ellipse cx="164" cy="726" rx="44" ry="30"/>
+            <ellipse cx="256" cy="724" rx="44" ry="30"/>
+            <path d="M146 704 Q152 722 144 748 M174 700 Q180 722 174 752 M242 698 Q248 720 242 748 M270 702 Q276 722 270 748" fill="none"/>
+            <!-- 머리 -->
+            <path d="M116 392 Q108 264 218 262 Q336 260 342 362 Q378 398 358 462 Q342 510 248 518 Q138 524 116 462 Z"/>
+            <!-- 눈 -->
+            <circle cx="192" cy="306" r="46"/>
+            <circle cx="278" cy="296" r="42"/>
+            <circle cx="196" cy="308" r="7" fill="#111111"/>
+            <circle cx="282" cy="298" r="7" fill="#111111"/>
+            <!-- 콧구멍 & 입 -->
+            <path d="M214 358 Q224 348 234 358 M292 346 Q302 336 312 346" fill="none"/>
+            <path d="M150 428 Q228 486 352 438" fill="none"/>
+
+            <!-- 뽀로로 (가운데) -->
+            <!-- 팔 -->
+            <path d="M368 524 Q316 544 316 574 Q316 594 352 586 Q374 580 392 562 Z"/>
+            <path d="M526 524 Q584 494 606 516 Q618 532 588 558 Q560 582 528 576 Z"/>
+            <!-- 몸통 -->
+            <path d="M388 498 Q454 476 520 498 Q544 612 526 708 Q454 736 382 708 Q364 612 388 498 Z"/>
+            <!-- 배 -->
+            <path d="M402 702 Q402 588 454 588 Q506 588 506 702 Q454 720 402 702 Z"/>
+            <!-- 발 -->
+            <path d="M380 714 Q360 742 388 748 Q420 754 446 730 L446 710 Z"/>
+            <path d="M528 714 Q548 742 520 748 Q488 754 462 730 L462 710 Z"/>
+            <!-- 헬멧 머리 -->
+            <ellipse cx="454" cy="368" rx="134" ry="152"/>
+            <!-- 헬멧 줄 -->
+            <path d="M342 294 Q454 244 566 294" fill="none"/>
+            <ellipse cx="386" cy="284" rx="14" ry="8" transform="rotate(-18 386 284)"/>
+            <ellipse cx="428" cy="272" rx="14" ry="8" transform="rotate(-8 428 272)"/>
+            <ellipse cx="480" cy="272" rx="14" ry="8" transform="rotate(8 480 272)"/>
+            <ellipse cx="522" cy="284" rx="14" ry="8" transform="rotate(18 522 284)"/>
+            <!-- 고글 -->
+            <circle cx="394" cy="378" r="56"/>
+            <circle cx="514" cy="378" r="56"/>
+            <circle cx="394" cy="378" r="38"/>
+            <circle cx="514" cy="378" r="38"/>
+            <path d="M446 368 Q454 360 462 368 L462 386 Q454 394 446 386 Z"/>
+            <!-- 웃는 눈 -->
+            <path d="M376 378 Q394 358 412 378" fill="none" stroke-width="7"/>
+            <path d="M496 378 Q514 358 532 378" fill="none" stroke-width="7"/>
+            <!-- 부리 -->
+            <ellipse cx="454" cy="442" rx="46" ry="38"/>
+            <path d="M420 434 Q454 452 488 434 Q480 468 454 468 Q428 468 420 434 Z"/>
+
+            <!-- 루피 (오른쪽) -->
+            <!-- 몸통 -->
+            <path d="M622 496 Q694 472 766 496 Q796 608 776 704 Q694 734 612 704 Q592 608 622 496 Z"/>
+            <!-- 배 -->
+            <ellipse cx="694" cy="634" rx="68" ry="82"/>
+            <!-- 팔 -->
+            <path d="M608 518 Q582 558 602 586 Q618 606 646 588 L646 554 Z"/>
+            <path d="M780 518 Q806 558 786 586 Q770 606 742 588 L742 554 Z"/>
+            <!-- 발 -->
+            <ellipse cx="642" cy="726" rx="44" ry="26"/>
+            <ellipse cx="746" cy="726" rx="44" ry="26"/>
+            <!-- 귀 -->
+            <circle cx="590" cy="276" r="26"/>
+            <circle cx="798" cy="276" r="26"/>
+            <!-- 머리 -->
+            <ellipse cx="694" cy="368" rx="128" ry="136"/>
+            <!-- 머리 위 삐침 털 -->
+            <path d="M694 232 L706 184 M694 232 L680 194 M694 232 L718 216" fill="none" stroke-width="6.5"/>
+            <!-- 웃는 눈 -->
+            <path d="M636 336 Q650 318 664 336" fill="none" stroke-width="7"/>
+            <path d="M724 336 Q738 318 752 336" fill="none" stroke-width="7"/>
+            <!-- 큰 코 -->
+            <ellipse cx="694" cy="382" rx="34" ry="26"/>
+            <!-- 입 & 이빨 -->
+            <path d="M642 426 Q694 446 746 426 Q738 486 694 486 Q650 486 642 426 Z"/>
+            <path d="M680 434 L680 448 L708 448 L708 434" fill="none"/>
+          </g>
+        </svg>`
+      },
+      {
+        id: 'crown-fox',
+        name: '4. 왕관 쓴 여우',
+        svg: `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 900 900">
+          <rect width="900" height="900" fill="#ffffff"/>
+          <g fill="#ffffff" stroke="#111111" stroke-width="11" stroke-linecap="round" stroke-linejoin="round">
+            <!-- 왼쪽 귀 -->
+            <path d="M214 432 Q156 312 162 152 Q294 176 384 294 Z"/>
+            <path d="M236 392 Q196 312 204 206 Q284 226 346 312" fill="none" stroke-width="8"/>
+            <!-- 오른쪽 귀 -->
+            <path d="M686 432 Q744 312 738 152 Q606 176 516 294 Z"/>
+            <path d="M664 392 Q704 312 696 206 Q616 226 554 312" fill="none" stroke-width="8"/>
+            <!-- 왕관 -->
+            <path d="M398 286 L364 166 L422 206 L450 132 L478 206 L536 166 L502 286 Q450 304 398 286 Z"/>
+            <!-- 얼굴 외곽 (볼 털 포함) -->
+            <path d="M450 280
+                     Q642 280 680 432
+                     Q694 494 676 554
+                     L734 590
+                     L680 634
+                     L698 680
+                     L612 706
+                     Q538 776 450 776
+                     Q362 776 288 706
+                     L202 680
+                     L220 634
+                     L166 590
+                     L224 554
+                     Q206 494 220 432
+                     Q258 280 450 280 Z"/>
+            <!-- 눈썹 -->
+            <path d="M294 416 Q326 388 362 412" fill="none" stroke-width="10"/>
+            <path d="M538 412 Q574 388 606 416" fill="none" stroke-width="10"/>
+            <!-- 왼쪽 눈 -->
+            <circle cx="332" cy="526" r="74" stroke-width="10"/>
+            <circle cx="342" cy="526" r="56" fill="#111111" stroke="none"/>
+            <circle cx="322" cy="500" r="16" fill="#ffffff" stroke="none"/>
+            <!-- 오른쪽 눈 -->
+            <circle cx="568" cy="526" r="74" stroke-width="10"/>
+            <circle cx="558" cy="526" r="56" fill="#111111" stroke="none"/>
+            <circle cx="538" cy="500" r="16" fill="#ffffff" stroke="none"/>
+            <!-- 코 -->
+            <ellipse cx="450" cy="598" rx="34" ry="22" fill="#111111" stroke="none"/>
+            <!-- 미소 -->
+            <path d="M402 666 Q450 712 498 666" fill="none" stroke-width="10"/>
+          </g>
+        </svg>`
+      }
+    ];
+
+    const COLORS = [
+      '#ff5c93', '#ef4444', '#f97316', '#facc15', '#22c55e',
+      '#06b6d4', '#3b82f6', '#8b5cf6', '#a855f7', '#ec4899',
+      '#fda4af', '#fed7aa', '#fef08a', '#bbf7d0', '#bae6fd',
+      '#8d5524', '#475569', '#111827', '#ffffff'
+    ];
+
+    // DOM
+    const templateBar = document.getElementById('templateBar');
+    const drawCanvas = document.getElementById('drawCanvas');
+    const lineCanvas = document.getElementById('lineCanvas');
+    const dctx = drawCanvas.getContext('2d', { willReadFrequently: true });
+    const lctx = lineCanvas.getContext('2d', { willReadFrequently: true });
+    const sizeRange = document.getElementById('sizeRange');
+    const sizeVal = document.getElementById('sizeVal');
+    const alphaRange = document.getElementById('alphaRange');
+    const alphaVal = document.getElementById('alphaVal');
+    const paletteEl = document.getElementById('palette');
+    const colorPicker = document.getElementById('colorPicker');
+    const btnMaskToggle = document.getElementById('btnMaskToggle');
+    const btnLineToggle = document.getElementById('btnLineToggle');
+    const btnUndo = document.getElementById('btnUndo');
+    const btnRedo = document.getElementById('btnRedo');
+    const btnClear = document.getElementById('btnClear');
+    const btnSave = document.getElementById('btnSave');
+    const toastEl = document.getElementById('toast');
+
+    // 상태
+    let currentTemplateIdx = 0;
+    let currentTool = 'crayon';
+    let currentColor = COLORS[0];
+    let brushSize = 18;
+    let brushAlpha = 1;
+    let maskInsideOnly = true;
+    let showLines = true;
+
+    let isDrawing = false;
+    let lastPt = null;
+    let strokeCanvas = document.createElement('canvas');
+    strokeCanvas.width = CANVAS_SIZE;
+    strokeCanvas.height = CANVAS_SIZE;
+    let sctx = strokeCanvas.getContext('2d');
+
+    let maskCanvas = document.createElement('canvas');
+    maskCanvas.width = CANVAS_SIZE;
+    maskCanvas.height = CANVAS_SIZE;
+    let mctx = maskCanvas.getContext('2d', { willReadFrequently: true });
+
+    let lineAlphaData = null;
+    let history = [];
+    let historyIdx = -1;
+    const MAX_HISTORY = 25;
+
+    function showToast(msg) {
+      toastEl.textContent = msg;
+      toastEl.classList.add('show');
+      clearTimeout(showToast._t);
+      showToast._t = setTimeout(() => toastEl.classList.remove('show'), 1800);
+    }
+
+    function hexToRgb(hex) {
+      const h = hex.replace('#', '');
+      const n = parseInt(h.length === 3 ? h.split('').map(c => c + c).join('') : h, 16);
+      return { r: (n >> 16) & 255, g: (n >> 8) & 255, b: n & 255 };
+    }
+
+    function rgbToHex(r, g, b) {
+      return '#' + [r, g, b].map(v => v.toString(16).padStart(2, '0')).join('');
+    }
+
+    function saveSnapshot() {
+      const data = dctx.getImageData(0, 0, CANVAS_SIZE, CANVAS_SIZE);
+      if (historyIdx < history.length - 1) {
+        history = history.slice(0, historyIdx + 1);
+      }
+      history.push(data);
+      if (history.length > MAX_HISTORY) {
+        history.shift();
+      } else {
+        historyIdx++;
+      }
+    }
+
+    function restoreSnapshot(idx) {
+      if (idx < 0 || idx >= history.length) return;
+      historyIdx = idx;
+      dctx.putImageData(history[historyIdx], 0, 0);
+    }
+
+    // UI 생성
+    function initTemplatesUI() {
+      templateBar.innerHTML = '';
+      TEMPLATES.forEach((tpl, idx) => {
+        const btn = document.createElement('button');
+        btn.className = 'tpl-btn' + (idx === currentTemplateIdx ? ' active' : '');
+        btn.innerHTML = `<span class="tpl-thumb">${tpl.svg}</span><span>${tpl.name}</span>`;
+        btn.addEventListener('click', () => loadTemplate(idx));
+        templateBar.appendChild(btn);
+      });
+    }
+
+    function initPaletteUI() {
+      COLORS.forEach((col, i) => {
+        const sw = document.createElement('button');
+        sw.className = 'swatch' + (i === 0 ? ' active' : '');
+        sw.style.background = col;
+        sw.title = col;
+        sw.addEventListener('click', () => selectColor(col));
+        paletteEl.appendChild(sw);
+      });
+    }
+
+    function selectColor(hex) {
+      currentColor = hex;
+      colorPicker.value = hex;
+      document.querySelectorAll('.swatch').forEach(sw => {
+        sw.classList.toggle('active', sw.title.toLowerCase() === hex.toLowerCase());
+      });
+    }
+
+    // SVG를 선화 레이어와 마스크로 변환
+    function loadTemplate(idx) {
+      currentTemplateIdx = idx;
+      document.querySelectorAll('.tpl-btn').forEach((b, i) => b.classList.toggle('active', i === idx));
+
+      const tpl = TEMPLATES[idx];
+      const svgBlob = new Blob([tpl.svg], { type: 'image/svg+xml;charset=utf-8' });
+      const url = URL.createObjectURL(svgBlob);
+      const img = new Image();
+
+      img.onload = () => {
+        // 1) 흰 배경 캔버스 초기화
+        dctx.fillStyle = '#ffffff';
+        dctx.fillRect(0, 0, CANVAS_SIZE, CANVAS_SIZE);
+
+        // 2) 선화 캔버스: 흰 배경 제거하고 검은 선만 투명 위에 남김
+        lctx.clearRect(0, 0, CANVAS_SIZE, CANVAS_SIZE);
+        lctx.drawImage(img, 0, 0, CANVAS_SIZE, CANVAS_SIZE);
+        const imgData = lctx.getImageData(0, 0, CANVAS_SIZE, CANVAS_SIZE);
+        const d = imgData.data;
+
+        // 마스크 생성용 버퍼
+        const maskImg = mctx.createImageData(CANVAS_SIZE, CANVAS_SIZE);
+        const md = maskImg.data;
+        lineAlphaData = new Uint8Array(CANVAS_SIZE * CANVAS_SIZE);
+
+        // 바깥 배경 플러드 필로 선 안쪽 영역 판별
+        const isLine = new Uint8Array(CANVAS_SIZE * CANVAS_SIZE);
+        for (let i = 0; i < d.length; i += 4) {
+          const lum = 0.299 * d[i] + 0.587 * d[i + 1] + 0.114 * d[i + 2];
+          const p = i >> 2;
+          if (lum < 210) {
+            isLine[p] = 1;
+            const alpha = Math.min(255, Math.max(0, (220 - lum) * 1.4));
+            d[i + 3] = alpha;
+            lineAlphaData[p] = alpha;
+          } else {
+            d[i + 3] = 0;
+            lineAlphaData[p] = 0;
+          }
+        }
+        lctx.putImageData(imgData, 0, 0);
+
+        // 외곽(가장자리)에서 시작해 배경 영역 찾기
+        const visited = new Uint8Array(CANVAS_SIZE * CANVAS_SIZE);
+        const queue = new Int32Array(CANVAS_SIZE * CANVAS_SIZE);
+        let head = 0, tail = 0;
+
+        function push(x, y) {
+          const p = y * CANVAS_SIZE + x;
+          if (!visited[p] && !isLine[p]) {
+            visited[p] = 1;
+            queue[tail++] = p;
+          }
+        }
+
+        for (let x = 0; x < CANVAS_SIZE; x++) {
+          push(x, 0);
+          push(x, CANVAS_SIZE - 1);
+        }
+        for (let y = 0; y < CANVAS_SIZE; y++) {
+          push(0, y);
+          push(CANVAS_SIZE - 1, y);
+        }
+
+        while (head < tail) {
+          const p = queue[head++];
+          const x = p % CANVAS_SIZE;
+          const y = (p / CANVAS_SIZE) | 0;
+          if (x > 0) push(x - 1, y);
+          if (x < CANVAS_SIZE - 1) push(x + 1, y);
+          if (y > 0) push(x, y - 1);
+          if (y < CANVAS_SIZE - 1) push(x, y + 1);
+        }
+
+        // 선 안쪽(배경이 아닌 곳)만 불투명 마스크로 설정
+        for (let p = 0; p < CANVAS_SIZE * CANVAS_SIZE; p++) {
+          const i = p << 2;
+          if (!visited[p]) {
+            md[i] = 255;
+            md[i + 1] = 255;
+            md[i + 2] = 255;
+            md[i + 3] = 255;
+          } else {
+            md[i + 3] = 0;
+          }
+        }
+        mctx.putImageData(maskImg, 0, 0);
+
+        lineCanvas.style.opacity = showLines ? '1' : '0';
+        history = [];
+        historyIdx = -1;
+        saveSnapshot();
+
+        URL.revokeObjectURL(url);
+        showToast(`${tpl.name} 도안 준비 완료!`);
+      };
+
+      img.src = url;
+    }
+
+    // 좌표 변환
+    function getPos(e) {
+      const rect = drawCanvas.getBoundingClientRect();
+      const clientX = e.touches ? e.touches[0].clientX : e.clientX;
+      const clientY = e.touches ? e.touches[0].clientY : e.clientY;
+      return {
+        x: (clientX - rect.left) * (CANVAS_SIZE / rect.width),
+        y: (clientY - rect.top) * (CANVAS_SIZE / rect.height)
+      };
+    }
+
+    // 7가지 브러시 렌더링 (왼쪽부터: 크래용, 색연필, 수채화, 유화, 싸인펜, 마커, 네온 붓)
+    function drawSegment(ctx, from, to) {
+      const color = currentTool === 'eraser' ? '#ffffff' : currentColor;
+      const { r, g, b } = hexToRgb(color);
+      const dist = Math.hypot(to.x - from.x, to.y - from.y);
+      const steps = Math.max(1, Math.ceil(dist / 2));
+
+      ctx.save();
+
+      if (currentTool === 'crayon') {
+        // 크래용: 거친 입자감
+        ctx.fillStyle = `rgba(${r},${g},${b},${0.85 * brushAlpha})`;
+        for (let i = 0; i <= steps; i++) {
+          const t = i / steps;
+          const x = from.x + (to.x - from.x) * t;
+          const y = from.y + (to.y - from.y) * t;
+          const count = Math.max(6, Math.floor(brushSize * 0.9));
+          for (let j = 0; j < count; j++) {
+            const ang = Math.random() * Math.PI * 2;
+            const rad = Math.sqrt(Math.random()) * brushSize * 0.55;
+            const s = 1.5 + Math.random() * 2.5;
+            ctx.fillRect(x + Math.cos(ang) * rad, y + Math.sin(ang) * rad, s, s);
+          }
+        }
+      } else if (currentTool === 'pencil') {
+        // 색연필: 가늘고 결이 있는 터치
+        ctx.strokeStyle = `rgba(${r},${g},${b},${0.42 * brushAlpha})`;
+        ctx.lineWidth = Math.max(1, brushSize * 0.18);
+        ctx.lineCap = 'round';
+        for (let j = 0; j < 5; j++) {
+          const ox = (Math.random() - 0.5) * brushSize * 0.5;
+          const oy = (Math.random() - 0.5) * brushSize * 0.5;
+          ctx.beginPath();
+          ctx.moveTo(from.x + ox, from.y + oy);
+          ctx.lineTo(to.x + ox, to.y + oy);
+          ctx.stroke();
+        }
+      } else if (currentTool === 'watercolor') {
+        // 수채화: 맑고 부드럽게 번지는 효과
+        for (let i = 0; i <= steps; i += 2) {
+          const t = i / steps;
+          const x = from.x + (to.x - from.x) * t;
+          const y = from.y + (to.y - from.y) * t;
+          const grad = ctx.createRadialGradient(x, y, 0, x, y, brushSize * 0.85);
+          grad.addColorStop(0, `rgba(${r},${g},${b},${0.16 * brushAlpha})`);
+          grad.addColorStop(0.7, `rgba(${r},${g},${b},${0.08 * brushAlpha})`);
+          grad.addColorStop(1, `rgba(${r},${g},${b},0)`);
+          ctx.fillStyle = grad;
+          ctx.beginPath();
+          ctx.arc(x, y, brushSize * 0.85, 0, Math.PI * 2);
+          ctx.fill();
+        }
+      } else if (currentTool === 'oil') {
+        // 유화: 여러 가닥의 두꺼운 붓결
+        const bristles = Math.max(5, Math.floor(brushSize * 0.55));
+        ctx.lineCap = 'round';
+        for (let j = 0; j < bristles; j++) {
+          const offset = (j / (bristles - 1) - 0.5) * brushSize * 0.9;
+          const shade = (Math.random() - 0.5) * 28;
+          const rr = Math.min(255, Math.max(0, r + shade));
+          const gg = Math.min(255, Math.max(0, g + shade));
+          const bb = Math.min(255, Math.max(0, b + shade));
+          ctx.strokeStyle = `rgba(${rr},${gg},${bb},${0.88 * brushAlpha})`;
+          ctx.lineWidth = Math.max(2, brushSize * 0.24);
+          ctx.beginPath();
+          ctx.moveTo(from.x + offset, from.y + offset * 0.35);
+          ctx.lineTo(to.x + offset, to.y + offset * 0.35);
+          ctx.stroke();
+        }
+      } else if (currentTool === 'felttip') {
+        // 싸인펜: 또렷하고 균일한 선
+        ctx.strokeStyle = `rgba(${r},${g},${b},${0.92 * brushAlpha})`;
+        ctx.lineWidth = brushSize * 0.65;
+        ctx.lineCap = 'round';
+        ctx.lineJoin = 'round';
+        ctx.beginPath();
+        ctx.moveTo(from.x, from.y);
+        ctx.lineTo(to.x, to.y);
+        ctx.stroke();
+      } else if (currentTool === 'marker') {
+        // 마커: 반투명 넓적 펜
+        ctx.strokeStyle = `rgba(${r},${g},${b},${0.35 * brushAlpha})`;
+        ctx.lineWidth = brushSize * 1.1;
+        ctx.lineCap = 'square';
+        ctx.lineJoin = 'round';
+        ctx.beginPath();
+        ctx.moveTo(from.x, from.y);
+        ctx.lineTo(to.x, to.y);
+        ctx.stroke();
+      } else if (currentTool === 'neon') {
+        // 네온 붓: 바깥 발광 + 밝은 심
+        ctx.lineCap = 'round';
+        ctx.lineJoin = 'round';
+        ctx.shadowColor = `rgb(${r},${g},${b})`;
+        ctx.shadowBlur = brushSize * 1.2;
+        ctx.strokeStyle = `rgba(${r},${g},${b},${0.95 * brushAlpha})`;
+        ctx.lineWidth = brushSize * 0.72;
+        ctx.beginPath();
+        ctx.moveTo(from.x, from.y);
+        ctx.lineTo(to.x, to.y);
+        ctx.stroke();
+
+        ctx.shadowBlur = 0;
+        ctx.strokeStyle = `rgba(255,255,255,${0.85 * brushAlpha})`;
+        ctx.lineWidth = Math.max(2, brushSize * 0.25);
+        ctx.beginPath();
+        ctx.moveTo(from.x, from.y);
+        ctx.lineTo(to.x, to.y);
+        ctx.stroke();
+      } else if (currentTool === 'eraser') {
+        ctx.strokeStyle = '#ffffff';
+        ctx.lineWidth = brushSize * 1.2;
+        ctx.lineCap = 'round';
+        ctx.lineJoin = 'round';
+        ctx.beginPath();
+        ctx.moveTo(from.x, from.y);
+        ctx.lineTo(to.x, to.y);
+        ctx.stroke();
+      }
+
+      ctx.restore();
+    }
+
+    // 페인트 통 채우기 (선 경계 유지)
+    function floodFill(startX, startY) {
+      const sx = Math.floor(startX);
+      const sy = Math.floor(startY);
+      if (sx < 0 || sy < 0 || sx >= CANVAS_SIZE || sy >= CANVAS_SIZE) return;
+
+      const startP = sy * CANVAS_SIZE + sx;
+      if (lineAlphaData && lineAlphaData[startP] > 80) return;
+
+      const imgData = dctx.getImageData(0, 0, CANVAS_SIZE, CANVAS_SIZE);
+      const d = imgData.data;
+      const idx = startP << 2;
+      const tr = d[idx], tg = d[idx + 1], tb = d[idx + 2];
+      const { r: nr, g: ng, b: nb } = hexToRgb(currentColor);
+
+      if (Math.abs(tr - nr) < 5 && Math.abs(tg - ng) < 5 && Math.abs(tb - nb) < 5) return;
+
+      const tol = 36;
+      const visited = new Uint8Array(CANVAS_SIZE * CANVAS_SIZE);
+      const queue = new Int32Array(CANVAS_SIZE * CANVAS_SIZE);
+      let head = 0, tail = 0;
+
+      visited[startP] = 1;
+      queue[tail++] = startP;
+
+      while (head < tail) {
+        const p = queue[head++];
+        const i = p << 2;
+        d[i] = nr;
+        d[i + 1] = ng;
+        d[i + 2] = nb;
+        d[i + 3] = 255;
+
+        const x = p % CANVAS_SIZE;
+        const y = (p / CANVAS_SIZE) | 0;
+
+        const neighbors = [];
+        if (x > 0) neighbors.push(p - 1);
+        if (x < CANVAS_SIZE - 1) neighbors.push(p + 1);
+        if (y > 0) neighbors.push(p - CANVAS_SIZE);
+        if (y < CANVAS_SIZE - 1) neighbors.push(p + CANVAS_SIZE);
+
+        for (let k = 0; k < neighbors.length; k++) {
+          const np = neighbors[k];
+          if (visited[np]) continue;
+          if (lineAlphaData && lineAlphaData[np] > 100) continue;
+          const ni = np << 2;
+          if (
+            Math.abs(d[ni] - tr) <= tol &&
+            Math.abs(d[ni + 1] - tg) <= tol &&
+            Math.abs(d[ni + 2] - tb) <= tol
+          ) {
+            visited[np] = 1;
+            queue[tail++] = np;
+          }
+        }
+      }
+
+      dctx.putImageData(imgData, 0, 0);
+      saveSnapshot();
+    }
+
+    function applyStrokeLayer() {
+      if (maskInsideOnly) {
+        sctx.save();
+        sctx.globalCompositeOperation = 'destination-in';
+        sctx.drawImage(maskCanvas, 0, 0);
+        sctx.restore();
+      }
+      dctx.drawImage(strokeCanvas, 0, 0);
+      sctx.clearRect(0, 0, CANVAS_SIZE, CANVAS_SIZE);
+    }
+
+    function onPointerDown(e) {
+      e.preventDefault();
+      const pt = getPos(e);
+
+      if (currentTool === 'eyedropper') {
+        const px = dctx.getImageData(Math.floor(pt.x), Math.floor(pt.y), 1, 1).data;
+        const hex = rgbToHex(px[0], px[1], px[2]);
+        selectColor(hex);
+        showToast(`색상 추출: ${hex}`);
+        return;
+      }
+
+      if (currentTool === 'fill') {
+        floodFill(pt.x, pt.y);
+        return;
+      }
+
+      isDrawing = true;
+      lastPt = pt;
+      sctx.clearRect(0, 0, CANVAS_SIZE, CANVAS_SIZE);
+      drawSegment(sctx, pt, { x: pt.x + 0.1, y: pt.y + 0.1 });
+      applyStrokeLayer();
+    }
+
+    function onPointerMove(e) {
+      if (!isDrawing) return;
+      e.preventDefault();
+      const pt = getPos(e);
+      drawSegment(sctx, lastPt, pt);
+      applyStrokeLayer();
+      lastPt = pt;
+    }
+
+    function onPointerUp() {
+      if (!isDrawing) return;
+      isDrawing = false;
+      lastPt = null;
+      saveSnapshot();
+    }
+
+    // 이벤트 연결
+    drawCanvas.addEventListener('mousedown', onPointerDown);
+    window.addEventListener('mousemove', onPointerMove);
+    window.addEventListener('mouseup', onPointerUp);
+
+    drawCanvas.addEventListener('touchstart', onPointerDown, { passive: false });
+    window.addEventListener('touchmove', onPointerMove, { passive: false });
+    window.addEventListener('touchend', onPointerUp);
+
+    document.querySelectorAll('.tool-btn').forEach(btn => {
+      btn.addEventListener('click', () => {
+        currentTool = btn.dataset.tool;
+        document.querySelectorAll('.tool-btn').forEach(b => b.classList.toggle('active', b === btn));
+      });
+    });
+
+    colorPicker.addEventListener('input', e => selectColor(e.target.value));
+
+    sizeRange.addEventListener('input', e => {
+      brushSize = Number(e.target.value);
+      sizeVal.textContent = brushSize;
+    });
+
+    alphaRange.addEventListener('input', e => {
+      brushAlpha = Number(e.target.value) / 100;
+      alphaVal.textContent = `${e.target.value}%`;
+    });
+
+    btnMaskToggle.addEventListener('click', () => {
+      maskInsideOnly = !maskInsideOnly;
+      btnMaskToggle.classList.toggle('on', maskInsideOnly);
+      showToast(maskInsideOnly ? '선 안쪽만 색칠하기 ON' : '자유 색칠 모드 ON');
+    });
+
+    btnLineToggle.addEventListener('click', () => {
+      showLines = !showLines;
+      btnLineToggle.classList.toggle('on', showLines);
+      lineCanvas.style.opacity = showLines ? '1' : '0';
+    });
+
+    btnUndo.addEventListener('click', () => {
+      if (historyIdx > 0) {
+        restoreSnapshot(historyIdx - 1);
+      } else {
+        showToast('더 이상 실행취소할 수 없습니다.');
+      }
+    });
+
+    btnRedo.addEventListener('click', () => {
+      if (historyIdx < history.length - 1) {
+        restoreSnapshot(historyIdx + 1);
+      } else {
+        showToast('더 이상 다시실행할 수 없습니다.');
+      }
+    });
+
+    btnClear.addEventListener('click', () => {
+      dctx.fillStyle = '#ffffff';
+      dctx.fillRect(0, 0, CANVAS_SIZE, CANVAS_SIZE);
+      saveSnapshot();
+      showToast('캔버스를 초기화했습니다.');
+    });
+
+    btnSave.addEventListener('click', () => {
+      const out = document.createElement('canvas');
+      out.width = CANVAS_SIZE;
+      out.height = CANVAS_SIZE;
+      const octx = out.getContext('2d');
+      octx.drawImage(drawCanvas, 0, 0);
+      if (showLines) octx.drawImage(lineCanvas, 0, 0);
+
+      const link = document.createElement('a');
+      link.download = `${TEMPLATES[currentTemplateIdx].id}.png`;
+      link.href = out.toDataURL('image/png');
+      link.click();
+      showToast('이미지를 저장했습니다!');
+    });
+
+    // 시작
+    initTemplatesUI();
+    initPaletteUI();
+    loadTemplate(0);
+  </script>
+</body>
+</html>
